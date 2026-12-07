@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     # LangSmith — observability
     # ------------------------------------------------------------------
-    langchain_api_key: str = Field(..., description="LangSmith API key for trace ingestion.")
+    langchain_api_key: str = Field(default="", description="LangSmith API key for trace ingestion.")
     langchain_tracing_v2: str = Field(
         default="true",
         description="Must be 'true' to enable LangSmith tracing. String, not bool.",
@@ -65,15 +65,15 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     # Slack — human review and alerts
     # ------------------------------------------------------------------
-    slack_bot_token: str = Field(..., description="Slack bot user OAuth token (xoxb-...).")
+    slack_bot_token: str = Field(default="", description="Slack bot user OAuth token (xoxb-...).")
     slack_signing_secret: str = Field(default="", description="Used to verify Slack webhook payload signatures.")
-    slack_review_channel_id: str = Field(..., description="Channel ID for human review request cards.")
-    slack_alert_channel_id: str = Field(..., description="Channel ID for auto-block and system alerts.")
+    slack_review_channel_id: str = Field(default="", description="Channel ID for human review request cards.")
+    slack_alert_channel_id: str = Field(default="", description="Channel ID for auto-block and system alerts.")
 
     # ------------------------------------------------------------------
     # Stripe — payment fingerprinting
     # ------------------------------------------------------------------
-    stripe_api_key: str = Field(..., description="Stripe secret key for Radar and PaymentMethod lookups.")
+    stripe_api_key: str = Field(default="", description="Stripe secret key for Radar and PaymentMethod lookups.")
     stripe_webhook_secret: str = Field(default="", description="Stripe webhook signing secret for payload verification.")
 
     # ------------------------------------------------------------------
@@ -95,8 +95,17 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     # Supabase — persistence
     # ------------------------------------------------------------------
-    supabase_url: str = Field(..., description="Supabase project REST endpoint URL.")
-    supabase_key: str = Field(..., description="Supabase service role key. Full DB access — keep secret.")
+    supabase_url: str = Field(default="", description="Supabase project REST endpoint URL.")
+    supabase_key: str = Field(default="", description="Supabase service role key. Full DB access — keep secret.")
+
+    # ------------------------------------------------------------------
+    # Demo mode
+    # ------------------------------------------------------------------
+    demo_mode: bool = Field(
+        default=False,
+        description="When True, stubs Supabase, Stripe, OFAC, and Slack with mock responses. "
+        "Deterministic gates and LLM calls still run for real.",
+    )
 
     # ------------------------------------------------------------------
     # Application server

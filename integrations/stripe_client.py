@@ -20,11 +20,14 @@ class StripeClient:
 
     Initialised with the API key from settings. All methods raise stripe.StripeError
     on API failures — callers are responsible for catching these in gate_stripe.
+    In demo mode, all methods return safe defaults without calling Stripe.
     """
 
     def __init__(self) -> None:
         """Configure the Stripe SDK with the secret key from settings."""
-        stripe.api_key = settings.stripe_api_key
+        self._demo = settings.demo_mode
+        if not self._demo:
+            stripe.api_key = settings.stripe_api_key
 
     def get_vendor_fingerprint(self, vendor_email: str) -> str | None:
         """Retrieve the Stripe customer ID for a vendor by email.
@@ -43,6 +46,8 @@ class StripeClient:
         Raises:
             stripe.StripeError: On API failures.
         """
+        if self._demo:
+            return None
         customers = stripe.Customer.list(email=vendor_email, limit=1)
         if customers.data:
             return customers.data[0].id
@@ -70,6 +75,8 @@ class StripeClient:
         Raises:
             stripe.StripeError: On API failures.
         """
+        if self._demo:
+            return 0.0
         amount_cents = int(round(amount * 100))
         if amount_cents <= 0:
             return 0.0

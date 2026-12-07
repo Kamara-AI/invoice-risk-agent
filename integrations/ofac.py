@@ -20,16 +20,19 @@ class OFACClient:
 
     Uses httpx for synchronous HTTP calls. All methods raise on
     non-2xx responses — callers should catch httpx.HTTPStatusError.
+    In demo mode, all methods return safe defaults without calling the API.
     """
 
     def __init__(self) -> None:
         """Initialise the OFAC HTTP client with base URL and API key from settings."""
-        self._base_url = settings.ofac_api_base_url
-        self._api_key = settings.ofac_api_key
-        self._client = httpx.Client(
-            base_url=self._base_url,
-            timeout=10.0,
-        )
+        self._demo = settings.demo_mode
+        if not self._demo:
+            self._base_url = settings.ofac_api_base_url
+            self._api_key = settings.ofac_api_key
+            self._client = httpx.Client(
+                base_url=self._base_url,
+                timeout=10.0,
+            )
 
     def check_vendor(
         self,
@@ -57,6 +60,9 @@ class OFACClient:
             httpx.HTTPStatusError: On non-2xx API responses.
             httpx.RequestError: On network-level failures.
         """
+        if self._demo:
+            return {"match": False, "score": 0.0, "matches": [], "raw": {}}
+
         # Build the case entry — optionally include country to narrow results.
         case: dict = {"name": vendor_name}
         if vendor_country:

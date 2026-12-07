@@ -77,13 +77,28 @@ NODE_DISPLAY: dict[str, tuple[str, str]] = {
 # Integration connectivity check
 # ---------------------------------------------------------------------------
 
+def _is_demo_mode() -> bool:
+    """Check whether the application is running in demo mode."""
+    import os
+    return os.getenv("DEMO_MODE", "false").lower() in ("true", "1", "yes")
+
+
 def _check_integration_status() -> dict[str, bool]:
     """Check whether each external integration is configured in the environment.
 
+    In demo mode, all integrations report as connected (stubbed).
     Uses presence of environment variables as a connectivity proxy —
     avoids making live API calls on every page load.
     """
     import os
+
+    if _is_demo_mode():
+        return {
+            "OFAC": True,
+            "Stripe": True,
+            "Supabase": True,
+            "Slack": True,
+        }
 
     return {
         "OFAC": bool(os.getenv("OFAC_API_KEY")),
@@ -155,6 +170,12 @@ def run_pipeline_streaming(pdf_bytes: bytes, filename: str) -> tuple[dict, str]:
     update_queue: _queue_module.Queue = _queue_module.Queue()
 
     def _worker() -> None:
+        # On Windows, ProactorEventLoop causes "Event loop is closed" errors with
+        # async HTTP clients (httpx/aiohttp). Force SelectorEventLoop for this thread.
+        import sys
+        if sys.platform == "win32":
+            asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
         async def _stream() -> None:
             try:
                 last_state: dict = {}
@@ -212,7 +233,7 @@ def run_pipeline_streaming(pdf_bytes: bytes, filename: str) -> tuple[dict, str]:
 
             elif msg_type == "done":
                 final_state = item[1]
-                routing = final_state.get("routing_decision", "unknown")
+                routing = final_state.get("routing_decision") or "unknown"
                 routing_icons = {
                     "auto_approve": "✅",
                     "human_review": "⚠️",
@@ -264,9 +285,14 @@ def _render_sidebar(integration_status: dict[str, bool]) -> None:
         "Slack": "Human review alerts",
     }
 
+    demo = _is_demo_mode()
+    if demo:
+        st.sidebar.info("🧪 **Demo Mode** — external services are stubbed. No real data is created.")
+        st.sidebar.markdown("")
+
     for name, connected in integration_status.items():
         dot = "🟢" if connected else "🔴"
-        status_text = "Connected" if connected else "Not configured"
+        status_text = ("Stubbed (demo)" if demo else "Connected") if connected else "Not configured"
         st.sidebar.markdown(
             f"{dot} **{integration_icons[name]} {name}**  \n"
             f"<small>{integration_descriptions[name]} — {status_text}</small>",
@@ -799,6 +825,13 @@ def main() -> None:
         "**Multi-gate fraud detection powered by LangGraph + GPT-4o**  \n"
         "5 fraud-detection gates · LLM risk scoring · Human-in-the-loop review · Full audit trail"
     )
+
+    if _is_demo_mode():
+        st.info(
+            "🧪 **Demo Mode** — Supabase, Stripe, Slack, and OFAC are stubbed with mock responses. "
+            "Deterministic gates and LLM calls run for real. No external data is created or persisted."
+        )
+
     st.markdown("---")
 
     # ---- Tabs ------------------------------------------------------------

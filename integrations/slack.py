@@ -28,7 +28,9 @@ class SlackClient:
 
     def __init__(self) -> None:
         """Initialise the Slack WebClient with the bot token from settings."""
-        self.client = WebClient(token=settings.slack_bot_token)
+        self._demo = settings.demo_mode
+        if not self._demo:
+            self.client = WebClient(token=settings.slack_bot_token)
 
     def send_alert(self, channel: str, text: str) -> None:
         """Post a plain-text alert to the specified Slack channel.
@@ -42,6 +44,8 @@ class SlackClient:
         Raises:
             slack_sdk.errors.SlackApiError: On API failures.
         """
+        if self._demo:
+            return
         self.client.chat_postMessage(channel=channel, text=text)
 
     def send_review_request(
@@ -127,6 +131,8 @@ class SlackClient:
             },
         ]
 
+        if self._demo:
+            return "demo-ts-0000"
         response = self.client.chat_postMessage(
             channel=settings.slack_review_channel_id,
             text=f"Invoice {invoice_id} requires review (risk score: {risk_score})",
