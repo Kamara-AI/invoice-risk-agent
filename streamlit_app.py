@@ -13,10 +13,25 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import os
+
 from dotenv import load_dotenv
 load_dotenv()
 
 import streamlit as st
+
+# ---------------------------------------------------------------------------
+# Bridge Streamlit Cloud secrets → os.environ
+# Streamlit Cloud injects secrets via st.secrets, but pydantic-settings reads
+# os.environ. Ensure all secrets are available as env vars BEFORE config.py
+# is imported (which happens at graph build time via db/client.py).
+# ---------------------------------------------------------------------------
+try:
+    for key, value in st.secrets.items():
+        if isinstance(value, str) and key not in os.environ:
+            os.environ[key] = value
+except FileNotFoundError:
+    pass  # No secrets file — running locally with .env
 
 # ---------------------------------------------------------------------------
 # Page config — must be first Streamlit call
